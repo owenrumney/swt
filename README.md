@@ -2,6 +2,8 @@
 
 Tiny git worktree switcher. Run `swt` inside any git repo, pick a worktree or branch, go.
 
+![SWT](./.github/images/swt.mp4)
+
 ```
 worktrees
 > ● main        ~/code/foo            [main worktree, current]
@@ -19,15 +21,15 @@ s/enter switch  space mark  a mark all safe  d delete  f force delete  r reload 
 
 ## Keys
 
-| key         | action                                                                       |
-|-------------|------------------------------------------------------------------------------|
-| `s`/`enter` | switch to the worktree (cd). On a branch: create a worktree for it, then cd  |
-| `space`     | mark/unmark the row for bulk delete (moves down one)                         |
-| `a`         | mark every safe row, or clear all marks                                      |
+| key         | action                                                                            |
+| ----------- | --------------------------------------------------------------------------------- |
+| `s`/`enter` | switch to the worktree (cd). On a branch: create a worktree for it, then cd       |
+| `space`     | mark/unmark the row for bulk delete (moves down one)                              |
+| `a`         | mark every safe row, or clear all marks                                           |
 | `d`         | delete worktree (`git worktree remove`) or branch (`git branch -d`), only if safe |
-| `f`         | force delete (`--force` / `-D`), with a y/N confirm                          |
-| `r`         | reload                                                                       |
-| `q`/`esc`   | quit                                                                         |
+| `f`         | force delete (`--force` / `-D`), with a y/N confirm                               |
+| `r`         | reload                                                                            |
+| `q`/`esc`   | quit                                                                              |
 
 With rows marked, `d` and `f` apply to all of them. `d` skips unsafe ones and says how many it skipped.
 
