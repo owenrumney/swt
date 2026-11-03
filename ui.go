@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/spinner"
@@ -10,13 +11,17 @@ import (
 )
 
 var (
-	titleStyle  = lipgloss.NewStyle().Bold(true)
-	cursorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("212"))
-	branchStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("39"))
-	dimStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	okStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
-	warnStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
-	errStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
+	// Styles render to stderr: stdout is a pipe under the shell wrapper, which
+	// would make lipgloss drop to the no-colour profile.
+	render = lipgloss.NewRenderer(os.Stderr)
+
+	titleStyle  = render.NewStyle().Bold(true)
+	cursorStyle = render.NewStyle().Foreground(lipgloss.Color("212"))
+	branchStyle = render.NewStyle().Foreground(lipgloss.Color("39"))
+	dimStyle    = render.NewStyle().Foreground(lipgloss.Color("240"))
+	okStyle     = render.NewStyle().Foreground(lipgloss.Color("42"))
+	warnStyle   = render.NewStyle().Foreground(lipgloss.Color("214"))
+	errStyle    = render.NewStyle().Foreground(lipgloss.Color("196"))
 )
 
 type model struct {
