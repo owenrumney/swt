@@ -2,7 +2,12 @@
 
 Tiny git worktree switcher. Run `swt` inside any git repo, pick a worktree or branch, go.
 
-![SWT](./.github/images/swt.mp4)
+
+
+[swt](https://github.com/user-attachments/assets/44d3d3e5-7218-4691-99e5-cf53bd9b5519)
+
+
+
 
 ```
 worktrees
