@@ -14,24 +14,24 @@ branches  (no worktree yet; switch creates one)
   ● spike                             [3 unpushed commit(s)]
 
 ● safe to delete  ● unsafe  ● main/current
-s/enter switch  d delete  f force delete  r reload  q quit
+s/enter switch  space mark  a mark all safe  d delete  f force delete  r reload  q quit
 ```
 
 ## Keys
 
-| key         | action                                                        |
-|-------------|---------------------------------------------------------------|
-| `s`/`enter` | switch to the worktree (cd). On a branch: create a worktree for it, then cd |
-| `space`     | mark/unmark the row for bulk delete (moves down one)          |
-| `a`         | mark every safe row, or clear all marks                       |
+| key         | action                                                                       |
+|-------------|------------------------------------------------------------------------------|
+| `s`/`enter` | switch to the worktree (cd). On a branch: create a worktree for it, then cd  |
+| `space`     | mark/unmark the row for bulk delete (moves down one)                         |
+| `a`         | mark every safe row, or clear all marks                                      |
 | `d`         | delete worktree (`git worktree remove`) or branch (`git branch -d`), only if safe |
-| `f`         | force delete (`--force` / `-D`), with a y/N confirm            |
+| `f`         | force delete (`--force` / `-D`), with a y/N confirm                          |
+| `r`         | reload                                                                       |
+| `q`/`esc`   | quit                                                                         |
 
 With rows marked, `d` and `f` apply to all of them. `d` skips unsafe ones and says how many it skipped.
 
 The list scrolls to fit the terminal, with `↑ n more` / `↓ n more` indicators.
-| `r`         | reload                                                        |
-| `q`/`esc`   | quit                                                          |
 
 Green dot = safe to delete. Orange = would lose work (reason shown). Grey = main or current worktree, never deletable from here.
 
