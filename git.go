@@ -28,6 +28,7 @@ type item struct {
 
 	dirty    bool // uncommitted changes, tracked or untracked
 	unpushed int  // commits on HEAD not on any remote branch
+	merged   bool // squash-merged into the remote default branch, so unpushed commits are not lost
 }
 
 // protectedReason is why the item can never be removed or marked from swt,
@@ -43,7 +44,7 @@ func (it item) protectedReason() string {
 }
 
 func (it item) safe() bool {
-	return it.protectedReason() == "" && !it.locked && !it.dirty && it.unpushed == 0
+	return it.protectedReason() == "" && !it.locked && !it.dirty && (it.unpushed == 0 || it.merged)
 }
 
 // reasons lists why the item is not safe to delete.
@@ -61,7 +62,7 @@ func (it item) reasons() []string {
 	if it.dirty {
 		r = append(r, "uncommitted changes")
 	}
-	if it.unpushed > 0 {
+	if it.unpushed > 0 && !it.merged {
 		r = append(r, fmt.Sprintf("%d unpushed commit(s)", it.unpushed))
 	}
 	return r
@@ -153,27 +154,36 @@ func list(cwd string) ([]item, error) {
 		}
 	}
 
+	// "" when origin/HEAD is not set; squash-merge detection is then skipped.
+	base, err := git(cwd, "rev-parse", "--abbrev-ref", "origin/HEAD")
+	if err != nil {
+		base = ""
+	}
+
 	// git status can be slow on big trees, so check every item concurrently.
 	var wg sync.WaitGroup
 	for i := range items {
 		if items[i].bare {
 			continue
 		}
-		wg.Go(func() { items[i].check(cwd) })
+		wg.Go(func() { items[i].check(cwd, base) })
 	}
 	wg.Wait()
 	return items, nil
 }
 
-// check fills in dirty and unpushed.
-func (it *item) check(cwd string) {
-	if it.isBranch {
-		it.unpushed = countUnpushed(cwd, it.branch)
-		return
+// check fills in dirty, unpushed and merged.
+func (it *item) check(cwd, base string) {
+	dir, rev := cwd, it.branch
+	if !it.isBranch {
+		dir, rev = it.path, "HEAD"
+		st, _ := git(dir, "status", "--porcelain")
+		it.dirty = st != ""
 	}
-	st, _ := git(it.path, "status", "--porcelain")
-	it.dirty = st != ""
-	it.unpushed = countUnpushed(it.path, "HEAD")
+	it.unpushed = countUnpushed(dir, rev)
+	if it.unpushed > 0 && base != "" {
+		it.merged = squashMerged(dir, rev, base)
+	}
 }
 
 // countUnpushed counts commits reachable from rev that are on no remote branch.
@@ -181,6 +191,23 @@ func countUnpushed(dir, rev string) int {
 	out, _ := git(dir, "rev-list", "--count", rev, "--not", "--remotes")
 	n, _ := strconv.Atoi(out)
 	return n
+}
+
+// squashMerged reports whether rev's combined diff from its merge-base with base
+// already exists as a commit on base. It squashes rev into one dangling commit
+// and asks git cherry whether base holds an equivalent patch.
+func squashMerged(dir, rev, base string) bool {
+	mb, err := git(dir, "merge-base", base, rev)
+	if err != nil {
+		return false
+	}
+	c, err := git(dir, "-c", "user.name=swt", "-c", "user.email=swt@localhost",
+		"commit-tree", rev+"^{tree}", "-p", mb, "-m", "swt squash check")
+	if err != nil {
+		return false
+	}
+	out, err := git(dir, "cherry", base, c)
+	return err == nil && strings.HasPrefix(out, "-")
 }
 
 var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
@@ -198,8 +225,9 @@ func worktreePathFor(mainPath, branch string) string {
 // removeArgs is the git command that deletes it.
 func removeArgs(it item, force bool) []string {
 	if it.isBranch {
+		// git branch -d refuses squash-merged branches; they are already checked safe.
 		flag := "-d"
-		if force {
+		if force || it.merged {
 			flag = "-D"
 		}
 		return []string{"branch", flag, it.branch}

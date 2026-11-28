@@ -58,6 +58,7 @@ func TestSafeAndReasons(t *testing.T) {
 		{"current", item{current: true}, false, []string{"current"}},
 		{"dirty and unpushed", item{dirty: true, unpushed: 2}, false, []string{"uncommitted changes", "2 unpushed commit(s)"}},
 		{"locked", item{locked: true}, false, []string{"locked"}},
+		{"squash-merged", item{isBranch: true, branch: "x", unpushed: 3, merged: true}, true, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -94,6 +95,7 @@ func TestRemoveArgs(t *testing.T) {
 		{wt, true, []string{"worktree", "remove", "--force", "/code/repo-feat"}},
 		{br, false, []string{"branch", "-d", "feat"}},
 		{br, true, []string{"branch", "-D", "feat"}},
+		{item{isBranch: true, branch: "feat", merged: true}, false, []string{"branch", "-D", "feat"}},
 	}
 	for _, tt := range tests {
 		if got := removeArgs(tt.it, tt.force); !reflect.DeepEqual(got, tt.want) {
@@ -147,5 +149,57 @@ func TestList(t *testing.T) {
 	}
 	if got := []string{items[0].label(), items[len(items)-1].label()}; got[0] != "main" || got[1] != "spare" {
 		t.Errorf("order: first %q last %q, want main first and the branch last", got[0], got[1])
+	}
+}
+
+// TestListSquashMerged checks a branch squash-merged into origin/HEAD is safe,
+// while one with work not on the remote stays unsafe.
+func TestListSquashMerged(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	repo := filepath.Join(t.TempDir(), "repo")
+	must := func(args ...string) {
+		t.Helper()
+		if out, err := git(repo, args...); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	commit := func(file string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(repo, file), []byte(file), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		must("add", file)
+		must("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", file)
+	}
+	if out, err := git(filepath.Dir(repo), "init", "-q", "-b", "main", repo); err != nil {
+		t.Fatalf("init: %v\n%s", err, out)
+	}
+	commit("init")
+	must("checkout", "-q", "-b", "feat")
+	commit("a")
+	commit("b")
+	must("checkout", "-q", "-b", "wip", "main")
+	commit("c")
+	must("checkout", "-q", "main")
+	must("merge", "-q", "--squash", "feat")
+	must("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "squash feat")
+	must("update-ref", "refs/remotes/origin/main", "main")
+	must("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+	items, err := list(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byKey := map[string]item{}
+	for _, it := range items {
+		byKey[it.label()] = it
+	}
+	if it := byKey["feat"]; !it.merged || it.unpushed != 2 || !it.safe() {
+		t.Errorf("feat = %+v, want squash-merged and safe with 2 unpushed", it)
+	}
+	if it := byKey["wip"]; it.merged || it.safe() {
+		t.Errorf("wip = %+v, want unmerged and unsafe", it)
 	}
 }

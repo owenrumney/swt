@@ -44,6 +44,8 @@ Green dot = safe to delete. Orange = would lose work (reason shown). Grey = main
 
 "Unpushed" means commits on that worktree or branch that are not on any remote branch. Safe = clean, nothing unpushed, not locked, not main or current.
 
+A branch whose changes were squash-merged into `origin/HEAD` counts as safe even though its own commits were never pushed, and `d` deletes it with `git branch -D`. This needs `origin/HEAD` set; run `git remote set-head origin -a` if it isn't.
+
 New worktrees are created next to the main worktree as `<repo>-<branch>`. Set `SWT_WORKTREE_DIR` to put them somewhere else.
 
 ## Install
