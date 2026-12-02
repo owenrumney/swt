@@ -46,6 +46,15 @@ Green dot = safe to delete. Orange = would lose work (reason shown). Grey = main
 
 A branch whose changes were squash-merged into `origin/HEAD` counts as safe even though its own commits were never pushed, and `d` deletes it with `git branch -D`. This needs `origin/HEAD` set; run `git remote set-head origin -a` if it isn't.
 
+## Auto clean
+
+```sh
+swt --auto                      # delete every safe worktree and branch in this repo
+swt -r -a ~/code/owenrumney     # the same, for each git repo directly under that folder
+```
+
+No picker. Only safe items go (same rules as `d`); a removed worktree's branch is deleted with it. The `origin/HEAD` branch and the worktree your shell is in are always kept. Each repo is cleaned once, from its main worktree, however many of its worktrees sit in the folder; a repo whose main worktree is not directly in the folder is skipped. Folders that are not a repo root are skipped. The report goes to stderr; exit code is 1 if any delete failed.
+
 New worktrees are created next to the main worktree as `<repo>-<branch>`. Set `SWT_WORKTREE_DIR` to put them somewhere else.
 
 ## Install
